@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DuoSync Engine</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c2330;--mut:#6b7585;--line:#e3e6eb;--acc:#2f6fed;--ok:#1f9d55;--warn:#c98a00;--bad:#d93d3d;--run:#2f6fed}
+:root.dark{--bg:#14171c;--card:#1c2027;--fg:#e6e9ee;--mut:#97a0ae;--line:#2b313a;--acc:#5b8cff}
+@media (prefers-color-scheme:dark){:root:not(.light){--bg:#14171c;--card:#1c2027;--fg:#e6e9ee;--mut:#97a0ae;--line:#2b313a;--acc:#5b8cff}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+h1{font-size:17px;margin:0;font-weight:650}h1 span{color:var(--acc)}
+.stats{display:flex;gap:18px;margin-left:auto;color:var(--mut);font-size:13px}.stats b{color:var(--fg)}
+main{padding:18px 22px;max-width:1500px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+tr:last-child td{border-bottom:0}.mut{color:var(--mut);font-size:12px}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.Success{color:var(--ok)}.Warnings{color:var(--warn)}.Failed,.Aborted{color:var(--bad)}.Cancelled,.Skipped{color:var(--mut)}
+.Running,.Queued{color:var(--run)}.Disabled,.Idle,.Waiting,.Paused{color:var(--mut)}
+.prog{height:6px;background:var(--line);border-radius:3px;width:120px;overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
+.acts button{padding:3px 8px;font-size:12px;margin:1px}
+.stale{opacity:.55}.remote td:first-child::after{content:" ↗";color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);max-width:900px;width:92vw;padding:0}
+dialog header{position:static}dialog .body{padding:14px 20px;max-height:70vh;overflow:auto}
+.tabs button.on{border-color:var(--acc);color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Duo</span>Sync Engine <span class="mut" id="node"></span></h1>
+  <div class="stats" id="stats"></div>
+  <button id="theme" title="Toggle dark mode">◐</button>
+</header>
+<main>
+  <div class="bar">
+    <div class="tabs"><button class="on" data-tab="profiles">Profiles</button> <button data-tab="runs">All runs</button></div>
+    <input id="q" placeholder="Filter profiles…">
+    <select id="cat"><option value="">All categories</option></select>
+    <select id="where"><option value="">Local + remote</option><option value="local">Local only</option><option value="remote">Remote only</option><option value="stale">Stale only</option></select>
+    <select id="st"><option value="">Any state</option><option>Running</option><option>Queued</option><option>Idle</option><option>Disabled</option><option>Failed</option><option>Warnings</option><option>Success</option></select>
+  </div>
+  <div id="view"></div>
+</main>
+<dialog id="dlg"><header><h1 id="dlgT"></h1><button style="margin-left:auto" onclick="dlg.close()">Close</button></header><div class="body" id="dlgB"></div></dialog>
+<script>
+const MODE = "__MODE__"; // full | readonly | control
+const pub = MODE !== "full" ? "?public=1" : "";
+if (MODE !== "full") document.querySelector(".tabs").style.display = "none";
+let tab = "profiles", data = [];
+const $ = s => document.querySelector(s);
+const esc = s => (s ?? "").toString().replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const when = t => t ? new Date(t).toLocaleString() : "—";
+try { const t = localStorage.getItem("ds-theme"); if (t) document.documentElement.classList.add(t); } catch (e) {}
+$("#theme").onclick = () => {
+  const r = document.documentElement, dark = r.classList.contains("dark") || (!r.classList.contains("light") && matchMedia("(prefers-color-scheme:dark)").matches);
+  r.classList.remove("dark","light"); r.classList.add(dark ? "light" : "dark");
+  try { localStorage.setItem("ds-theme", dark ? "light" : "dark"); } catch (e) {}
+};
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); render(); });
+["#q","#cat","#where","#st"].forEach(s => $(s).oninput = render);
+
+async function act(id, a) {
+  await fetch(`/api/profiles/${encodeURIComponent(id)}/${a}`, { method: "POST" });
+  setTimeout(load, 300);
+}
+async function hist(id, name) {
+  const h = await (await fetch(`/api/history/${encodeURIComponent(id)}`)).json();
+  $("#dlgT").textContent = "History — " + name;
+  $("#dlgB").innerHTML = runsTable(h, false);
+  $("#dlg").showModal();
+}
+function runsTable(rows, withName) {
+  if (!rows.length) return '<p class="mut">No runs yet.</p>';
+  return `<table><tr>${withName ? "<th>Profile</th>" : ""}<th>Started</th><th>Trigger</th><th>Status</th><th>Copied</th><th>Deleted</th><th>Failed</th><th>Time</th><th>Message</th></tr>` +
+    rows.map(r => `<tr>${withName ? `<td>${esc(r.profileName)}</td>` : ""}<td>${when(r.startUtc)}</td><td>${esc(r.trigger)}</td><td><span class="badge ${r.status}">${r.status}</span></td>
+    <td>${r.copied}</td><td>${r.deleted}</td><td>${r.failed}</td><td>${Math.round((new Date(r.endUtc) - new Date(r.startUtc)) / 1000)}s</td>
+    <td class="mut">${esc(r.message ?? (r.errorSummary || []).map(g => g.code + " ×" + g.count).join(", "))}</td></tr>`).join("") + "</table>";
+}
+function render() {
+  if (tab === "runs") { fetch("/api/history").then(r => r.json()).then(h => $("#view").innerHTML = runsTable(h, true)); return; }
+  const q = $("#q").value.toLowerCase(), cat = $("#cat").value, w = $("#where").value, st = $("#st").value;
+  const rows = data.filter(p => (!q || (p.name + p.category + p.node).toLowerCase().includes(q)) && (!cat || p.category === cat)
+    && (!w || (w === "local" ? !p.remote : w === "remote" ? p.remote : p.stale)) && (!st || p.state === st || p.lastStatus === st));
+  const showNode = data.some(p => p.remote);
+  $("#view").innerHTML = `<table><tr>${showNode ? "<th>Node</th>" : ""}<th>Profile</th><th>Schedule</th><th>State</th><th>Progress</th><th>Last run</th><th>Next run</th>${MODE !== "readonly" ? "<th></th>" : ""}</tr>` +
+    rows.map(p => `<tr class="${p.remote ? "remote" : ""} ${p.stale ? "stale" : ""}">
+      ${showNode ? `<td>${esc(p.node)}</td>` : ""}
+      <td><b>${esc(p.name)}</b>${p.alert ? ' <span class="badge Failed">alert</span>' : ""}<div class="mut">${esc(p.category)} · ${esc(p.method)}</div></td>
+      <td class="mut">${esc(p.schedule)}${p.pendingChanges ? `<div>${p.pendingChanges} pending change(s)</div>` : ""}</td>
+      <td><span class="badge ${p.state}">${p.state}</span>${p.phase && p.state === "Running" ? `<div class="mut">${esc(p.phase)}</div>` : ""}</td>
+      <td>${p.state === "Running" || p.state === "Paused" ? `<div class="prog"><i style="width:${p.progress}%"></i></div><div class="mut">${p.progress}% ${esc((p.activeFiles || [])[0] || "")}</div>` : ""}</td>
+      <td>${p.lastStatus ? `<span class="badge ${p.lastStatus}">${p.lastStatus}</span>` : '<span class="mut">never</span>'}<div class="mut">${when(p.lastRunUtc)} · ${p.lastCopied} copied${p.lastFailed ? ", " + p.lastFailed + " failed" : ""}</div>${p.lastMessage ? `<div class="mut">${esc(p.lastMessage)}</div>` : ""}</td>
+      <td class="mut">${when(p.nextRunUtc)}</td>
+      ${MODE !== "readonly" ? `<td class="acts">${p.remote ? '<span class="mut">read-only</span>' : actions(p)}</td>` : ""}
+    </tr>`).join("") + "</table>";
+}
+function actions(p) {
+  const id = esc(p.id), n = esc(p.name).replace(/'/g, "\\'");
+  let h = p.state === "Running" || p.state === "Queued" || p.state === "Paused"
+    ? `<button onclick="act('${id}','stop')">Stop</button>` : `<button class="pri" onclick="act('${id}','run')">Run</button>`;
+  if (MODE === "full") {
+    if (p.state === "Running") h += `<button onclick="act('${id}','pause')">Pause</button>`;
+    if (p.state === "Paused") h += `<button onclick="act('${id}','resume')">Resume</button>`;
+    h += p.state === "Disabled" ? `<button onclick="act('${id}','enable')">Enable</button>` : `<button onclick="act('${id}','disable')">Disable</button>`;
+    h += `<button onclick="hist('${id}','${n}')">History</button>`;
+  }
+  return h;
+}
+async function load() {
+  try {
+    const [s, p] = await Promise.all([fetch("/api/summary" + pub).then(r => r.json()), fetch("/api/profiles" + pub).then(r => r.json())]);
+    data = p;
+    $("#node").textContent = "· " + s.node + (MODE === "readonly" ? " · read-only" : MODE === "control" ? " · run/stop" : "");
+    $("#stats").innerHTML = `<span><b>${s.profiles}</b> profiles</span><span><b>${s.running}</b> running</span><span><b>${s.queued}</b> queued</span><span><b>${s.failed}</b> failed</span><span><b>${s.alerts}</b> alerts</span>${s.stale ? `<span><b>${s.stale}</b> stale</span>` : ""}`;
+    const cats = [...new Set(p.map(x => x.category))].sort(), sel = $("#cat"), cur = sel.value;
+    sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option ${c === cur ? "selected" : ""}>${esc(c)}</option>`).join("");
+    if (tab === "profiles") render();
+  } catch (e) { $("#stats").textContent = "Engine not reachable"; }
+}
+load(); setInterval(load, 3000);
+</script>
+</body>
+</html>
