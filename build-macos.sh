@@ -12,10 +12,15 @@ fi
 
 BIN="publish/$RID-bin"
 APP="publish/DuoSync.app"
-rm -rf "$BIN" "$APP"
+rm -rf "$BIN" "$BIN-cli" "$BIN-app" "$APP"
 
-dotnet publish src/DuoSync.Cli/DuoSync.Cli.csproj -c Release -r "$RID" --self-contained true -o "$BIN" -p:DebugType=None -p:UseAppHost=true
-dotnet publish src/DuoSync.App/DuoSync.App.csproj -c Release -r "$RID" --self-contained true -o "$BIN" -p:DebugType=None -p:UseAppHost=true
+# publish each project on its own, then merge (one shared output folder makes the second publish remove the first's files)
+dotnet publish src/DuoSync.Cli/DuoSync.Cli.csproj -c Release -r "$RID" --self-contained true -o "$BIN-cli" -p:DebugType=None -p:UseAppHost=true
+dotnet publish src/DuoSync.App/DuoSync.App.csproj -c Release -r "$RID" --self-contained true -o "$BIN-app" -p:DebugType=None -p:UseAppHost=true
+mkdir -p "$BIN"
+cp -R "$BIN-cli/." "$BIN/"
+cp -R "$BIN-app/." "$BIN/"
+rm -rf "$BIN-cli" "$BIN-app"
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$BIN/." "$APP/Contents/MacOS/"

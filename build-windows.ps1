@@ -6,18 +6,23 @@ Set-Location $PSScriptRoot
 $out = Join-Path $PSScriptRoot "publish\$Runtime"
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 
-function Publish($project) {
+function Publish($project, $name) {
     Write-Host "`n=== Building $project ===" -ForegroundColor Cyan
-    dotnet publish $project -c Release -r $Runtime --self-contained true -o $out -p:DebugType=None
+    $tmp = Join-Path $PSScriptRoot "publish\.tmp-$name-$Runtime"
+    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    dotnet publish $project -c Release -r $Runtime --self-contained true -o $tmp -p:DebugType=None
     if ($LASTEXITCODE -ne 0) {
         Write-Host "`nBUILD FAILED ($project). Copy the error lines above (they contain 'error') and send them over." -ForegroundColor Red
         exit 1
     }
+    # each project is published on its own, then merged (publishing both into one folder makes the second remove the first's files)
+    New-Item -ItemType Directory -Force -Path $out | Out-Null
+    Copy-Item -Path (Join-Path $tmp "*") -Destination $out -Recurse -Force
+    Remove-Item $tmp -Recurse -Force
 }
 
-# command-line tool first, desktop app last (so nothing can overwrite the app's files)
-Publish "src\DuoSync.Cli\DuoSync.Cli.csproj"
-Publish "src\DuoSync.App\DuoSync.App.csproj"
+Publish "src\DuoSync.Cli\DuoSync.Cli.csproj" "cli"
+Publish "src\DuoSync.App\DuoSync.App.csproj" "app"
 
 $missing = @("DuoSync.exe", "duosync-cli.exe") | Where-Object { -not (Test-Path (Join-Path $out $_)) }
 if ($missing) {
