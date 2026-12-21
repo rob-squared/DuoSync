@@ -6,8 +6,16 @@ Set-Location $PSScriptRoot
 $out = Join-Path $PSScriptRoot "publish\$Runtime"
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 
-dotnet publish src\DuoSync.App\DuoSync.App.csproj -c Release -r $Runtime --self-contained true -o $out -p:DebugType=None
-dotnet publish src\DuoSync.Cli\DuoSync.Cli.csproj -c Release -r $Runtime --self-contained true -o $out -p:DebugType=None
+function Publish($project) {
+    Write-Host "`n=== Building $project ===" -ForegroundColor Cyan
+    dotnet publish $project -c Release -r $Runtime --self-contained true -o $out -p:DebugType=None
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "`nBUILD FAILED ($project). Copy the error lines above (they contain 'error') and send them over." -ForegroundColor Red
+        exit 1
+    }
+}
 
-Write-Host ""
-Write-Host "Done. Run $out\DuoSync.exe  (command line: $out\duosync.exe help)"
+Publish "src\DuoSync.App\DuoSync.App.csproj"
+Publish "src\DuoSync.Cli\DuoSync.Cli.csproj"
+
+Write-Host "`nDone. Run $out\DuoSync.exe  (command line: $out\duosync.exe help)" -ForegroundColor Green
