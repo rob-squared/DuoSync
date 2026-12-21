@@ -5,7 +5,7 @@ using DuoSync.Core.Exec;
 namespace DuoSync.Core.Engine;
 
 /// <summary>
-/// Installs the headless engine ("duosync engine") so it runs in the background without the app open:
+/// Installs the headless engine ("duosync-cli engine") so it runs in the background without the app open:
 ///  Windows: a Task Scheduler task at system start-up as SYSTEM (runs even when nobody is logged on). Needs an elevated prompt.
 ///  macOS:   a LaunchAgent (runs at login) or, with system=true, a LaunchDaemon (runs at boot; needs sudo).
 /// </summary>
@@ -17,12 +17,12 @@ public static class ServiceInstaller
     public static string FindCli()
     {
         var dir = AppContext.BaseDirectory;
-        var name = OperatingSystem.IsWindows() ? "duosync.exe" : "duosync";
+        var name = OperatingSystem.IsWindows() ? "duosync-cli.exe" : "duosync-cli";
         var p = Path.Combine(dir, name);
         if (File.Exists(p)) return p;
         var proc = Environment.ProcessPath;
-        if (proc != null && Path.GetFileNameWithoutExtension(proc).Equals("duosync", StringComparison.OrdinalIgnoreCase)) return proc;
-        throw new FileNotFoundException("duosync command-line tool not found next to the app: " + p);
+        if (proc != null && Path.GetFileNameWithoutExtension(proc).Equals("duosync-cli", StringComparison.OrdinalIgnoreCase)) return proc;
+        throw new FileNotFoundException("duosync-cli command-line tool not found next to the app: " + p);
     }
 
     public static (bool ok, string message) Install(bool system = false)
@@ -63,7 +63,7 @@ public static class ServiceInstaller
             var (code, output) = Scripts.RunCapture("/bin/launchctl", new[] { "load", "-w", plist }, 30);
             return code == 0 ? (true, $"Installed {(system ? "LaunchDaemon" : "LaunchAgent")} {plist} and started it.") : (false, output);
         }
-        return (false, "Background service install is supported on Windows and macOS only. On Linux, run 'duosync engine' from systemd.");
+        return (false, "Background service install is supported on Windows and macOS only. On Linux, run 'duosync-cli engine' from systemd.");
     }
 
     public static (bool ok, string message) Uninstall(bool system = false)

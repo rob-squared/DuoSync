@@ -202,7 +202,7 @@ public sealed class ProfileEditor
             Row("Delete versions older than N days (0 = never)", Number(a.KeepDays, 0, 36500, v => a.KeepDays = (int)v)),
 
             Header("Compression & encryption (one-way methods)"),
-            Hint("Target files are stored as .dsx containers. Restore them here or with 'duosync restore'."),
+            Hint("Target files are stored as .dsx containers. Restore them here or with 'duosync-cli restore'."),
             Row("Compression", Choice(t.Compression, v => t.Compression = v)),
             Row("Encrypt with AES-256", Check("", t.Encrypt, v => t.Encrypt = v)),
             Row("Encryption password", pw, "Without the password the backup cannot be read. Keep it somewhere safe."),

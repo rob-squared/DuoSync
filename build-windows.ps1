@@ -18,4 +18,4 @@ function Publish($project) {
 Publish "src\DuoSync.App\DuoSync.App.csproj"
 Publish "src\DuoSync.Cli\DuoSync.Cli.csproj"
 
-Write-Host "`nDone. Run $out\DuoSync.exe  (command line: $out\duosync.exe help)" -ForegroundColor Green
+Write-Host "`nDone. Run $out\DuoSync.exe  (command line: $out\duosync-cli.exe help)" -ForegroundColor Green

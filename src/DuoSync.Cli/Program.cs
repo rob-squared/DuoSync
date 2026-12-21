@@ -33,7 +33,7 @@ try
         case "list":
         {
             var all = ProfileStore.LoadAll();
-            if (all.Count == 0) Console.WriteLine("No profiles yet. Create one in the DuoSync app or with 'duosync new'.");
+            if (all.Count == 0) Console.WriteLine("No profiles yet. Create one in the DuoSync app or with 'duosync-cli new'.");
             foreach (var p in all)
             {
                 var last = History.For(p.Id).FirstOrDefault();
@@ -47,7 +47,7 @@ try
             bool dry = Flag("--dry-run");
             var trigger = Opt("--trigger") ?? "Command line";
             var names = argv.Skip(1).ToList();
-            if (names.Count == 0) throw new ArgumentException("Usage: duosync run <profile> [<profile> ...] [--dry-run]");
+            if (names.Count == 0) throw new ArgumentException("Usage: duosync-cli run <profile> [<profile> ...] [--dry-run]");
             int worst = 0;
             using var cts = new CancellationTokenSource();
             Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); Console.WriteLine("Stopping…"); };
@@ -65,7 +65,7 @@ try
         case "compare":
         {
             var csv = Opt("--csv");
-            var p = ProfileStore.Find(argv.ElementAtOrDefault(1) ?? "") ?? throw new ArgumentException("Usage: duosync compare <profile> [--csv file]");
+            var p = ProfileStore.Find(argv.ElementAtOrDefault(1) ?? "") ?? throw new ArgumentException("Usage: duosync-cli compare <profile> [--csv file]");
             using var s = new SyncSession(p, "Compare");
             s.Compare(CancellationToken.None);
             foreach (var i in s.AllItems.Where(i => i.Action != SyncAction.None || i.Status != ItemStatus.Identical))
@@ -119,7 +119,7 @@ try
             var pw = Opt("--password");
             var prof = Opt("--profile");
             if (pw == null && prof != null) pw = SecretProtector.Unprotect(ProfileStore.Find(prof)?.Transform.EncryptedPassword);
-            if (argv.Count < 3) throw new ArgumentException("Usage: duosync restore <backup folder> <destination> [--password pw | --profile name]");
+            if (argv.Count < 3) throw new ArgumentException("Usage: duosync-cli restore <backup folder> <destination> [--password pw | --profile name]");
             var (ok, errors) = Container.RestoreFolder(PathVariables.Expand(argv[1]), PathVariables.Expand(argv[2]), pw, Console.WriteLine);
             Console.WriteLine($"Restored {ok} file(s), {errors.Count} error(s).");
             foreach (var e in errors) Console.WriteLine("  " + e);
@@ -128,7 +128,7 @@ try
 
         case "snapshot":
         {
-            if (argv.Count < 4) throw new ArgumentException("Usage: duosync snapshot save|compare <folder> <snapshot.json>");
+            if (argv.Count < 4) throw new ArgumentException("Usage: duosync-cli snapshot save|compare <folder> <snapshot.json>");
             if (argv[1] == "save") { Console.WriteLine($"Saved {Snapshot.Save(argv[2], argv[3])} entries to {argv[3]}"); return 0; }
             var d = Snapshot.Compare(argv[2], argv[3]);
             foreach (var x in d.Added) Console.WriteLine("+ " + x);
@@ -140,7 +140,7 @@ try
 
         case "listing":
         {
-            if (argv.Count < 3) throw new ArgumentException("Usage: duosync listing <folder> <file.csv>");
+            if (argv.Count < 3) throw new ArgumentException("Usage: duosync-cli listing <folder> <file.csv>");
             var scan = Scanner.Scan(PathVariables.Expand(argv[1]), new FileFilter(new FilterSettings()), 4, false);
             CsvExport.Listing(scan, argv[2]);
             Console.WriteLine($"Saved {scan.Entries.Count} entries to {argv[2]}");
@@ -156,7 +156,7 @@ try
                 Method = Enum.Parse<SyncMethod>(Opt("--method") ?? "Synchronize", true),
             };
             var src = Opt("--source"); var tgt = Opt("--target");
-            if (src == null || tgt == null) throw new ArgumentException("Usage: duosync new --name N --source A --target B [--method Synchronize|Consolidate|Replicate|Mirror|Move] [--category C]");
+            if (src == null || tgt == null) throw new ArgumentException("Usage: duosync-cli new --name N --source A --target B [--method Synchronize|Consolidate|Replicate|Mirror|Move] [--category C]");
             p.Pairs.Add(new FolderPair { Source = src, Target = tgt });
             ProfileStore.Save(p);
             Console.WriteLine($"Created profile {p.Name} ({p.Id}) — {ProfileStore.PathFor(p)}");
@@ -171,7 +171,7 @@ try
         }
         case "set-password":
         {
-            if (argv.Count < 3) throw new ArgumentException("Usage: duosync set-password <profile> <encryption password>");
+            if (argv.Count < 3) throw new ArgumentException("Usage: duosync-cli set-password <profile> <encryption password>");
             var p = ProfileStore.Find(argv[1]) ?? throw new ArgumentException("No such profile");
             p.Transform.EncryptedPassword = SecretProtector.Protect(argv[2]);
             ProfileStore.Save(p); Console.WriteLine("Encryption password saved."); return 0;
@@ -240,7 +240,7 @@ async Task<int> ConsoleCmd()
         case "summary": res = await http.GetAsync(url + "/api/summary"); break;
         case "shutdown": res = await http.PostAsync(url + "/api/shutdown", null); break;
         case "run" or "stop" or "pause" or "resume" or "enable" or "disable":
-            if (target == null) throw new ArgumentException($"Usage: duosync console {verb} <profile>");
+            if (target == null) throw new ArgumentException($"Usage: duosync-cli console {verb} <profile>");
             res = await http.PostAsync($"{url}/api/profiles/{Uri.EscapeDataString(target)}/{verb}", null);
             break;
         default: throw new ArgumentException("console verbs: status [profile] | summary | run | stop | pause | resume | enable | disable <profile> | shutdown");
@@ -250,27 +250,27 @@ async Task<int> ConsoleCmd()
 }
 
 static void Help() => Console.WriteLine("""
-DuoSync — folder sync, backup and replication
+DuoSync command-line tool (duosync-cli)
 
-  duosync list                                   list profiles
-  duosync run <profile>... [--dry-run]           run profile(s) now (exit 0 ok, 1 warnings, 2 failed)
-  duosync compare <profile> [--csv out.csv]      preview what a run would do
-  duosync history [profile]                      recent runs
-  duosync new --name N --source A --target B [--method Mirror] [--category C]
-  duosync import <file.json> | export <profile> <file.json>
-  duosync set-password <profile> <password>      set the encryption password
-  duosync reset-tracking <profile>               forget the two-way tracking database
-  duosync restore <backup folder> <dest> [--password pw | --profile name]
+  duosync-cli list                               list profiles
+  duosync-cli run <profile>... [--dry-run]       run profile(s) now (exit 0 ok, 1 warnings, 2 failed)
+  duosync-cli compare <profile> [--csv out.csv]  preview what a run would do
+  duosync-cli history [profile]                  recent runs
+  duosync-cli new --name N --source A --target B [--method Mirror] [--category C]
+  duosync-cli import <file.json> | export <profile> <file.json>
+  duosync-cli set-password <profile> <password>  set the encryption password
+  duosync-cli reset-tracking <profile>           forget the two-way tracking database
+  duosync-cli restore <backup folder> <dest> [--password pw | --profile name]
                                                  decode a compressed/encrypted backup
-  duosync snapshot save|compare <folder> <file.json>
-  duosync listing <folder> <out.csv>             export a folder listing
-  duosync purge-archive <folder> [--keep N] [--days D]
-  duosync time                                   check the clock against internet time
+  duosync-cli snapshot save|compare <folder> <file.json>
+  duosync-cli listing <folder> <out.csv>         export a folder listing
+  duosync-cli purge-archive <folder> [--keep N] [--days D]
+  duosync-cli time                               check the clock against internet time
 
-  duosync engine [--port 8765]                   run the scheduler + web interface headless
-  duosync install-service [--system]             run the engine in the background (Windows task / macOS launchd)
-  duosync uninstall-service [--system]
-  duosync console <verb> [profile] [--url http://host:8765] [--password pw]
+  duosync-cli engine [--port 8765]               run the scheduler + web interface headless
+  duosync-cli install-service [--system]         run the engine in the background (Windows task / macOS launchd)
+  duosync-cli uninstall-service [--system]
+  duosync-cli console <verb> [profile] [--url http://host:8765] [--password pw]
          verbs: status, summary, run, stop, pause, resume, enable, disable, shutdown
 
 Global: --home <folder>   use another data folder (profiles, logs, tracking).

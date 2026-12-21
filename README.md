@@ -14,13 +14,13 @@ You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 | macOS app | `./build-macos.sh` (on a Mac) → `publish/DuoSync.app` |
 | CLI only | `dotnet run --project src/DuoSync.Cli -- help` |
 
-The packages are self-contained, so the computers that run them don't need .NET installed. Each package includes `duosync` (the command-line tool) next to the app.
+The packages are self-contained, so the computers that run them don't need .NET installed. Each package includes `duosync-cli` (the command-line tool) next to the app.
 
 ## Projects
 
 - `src/DuoSync.Core`: the sync engine, scheduler, web server, profiles, tracking database, compression and encryption. It has no NuGet dependencies.
 - `src/DuoSync.App`: the desktop app, with the profile editor, the compare/preview window, the execution summary and a tray or menu bar icon.
-- `src/DuoSync.Cli`: `duosync`, which runs profiles, the headless engine, the console client, restores, snapshots and service installation.
+- `src/DuoSync.Cli`: `duosync-cli`, which runs profiles, the headless engine, the console client, restores, snapshots and service installation.
 
 ## How it compares with ViceVersa Pro
 
@@ -39,7 +39,7 @@ The packages are self-contained, so the computers that run them don't need .NET 
 | Timestamp tolerance, DST hour shifts | ✅ |
 | Archive old file versions (fully customizable) | ✅ Archive folder, keep N versions, keep N days. Deletions go to the archive, the Recycle Bin/Trash, or are permanent |
 | Cap number of deletes/overwrites | ✅ Max deletes, max % deleted, max overwrites, and a stop when the source is empty (missing drive) |
-| Compression and encryption on any media | ✅ GZip or Brotli + AES-256 (encrypt-then-MAC), with `duosync restore` or Restore in the app |
+| Compression and encryption on any media | ✅ GZip or Brotli + AES-256 (encrypt-then-MAC), with `duosync-cli restore` or Restore in the app |
 | Bandwidth throttling per profile | ✅ |
 | Multithreaded copy and delete (up to 128) and multithreaded scanning | ✅ |
 | Safe copy against network interruptions | ✅ Writes to a temp file, then swaps it in |
@@ -51,9 +51,9 @@ The packages are self-contained, so the computers that run them don't need .NET 
 | Email notifications after runs | ✅ Always / on errors / on changes, with the log attached |
 | Status summary, execution summary, detailed logs, error summary grouped by error code | ✅ |
 | Save folder listings and comparisons to CSV | ✅ |
-| Folder snapshots, no-rescan for slow connections | ✅ `duosync snapshot`, plus a "use snapshot instead of scanning the target" option |
+| Folder snapshots, no-rescan for slow connections | ✅ `duosync-cli snapshot`, plus a "use snapshot instead of scanning the target" option |
 | Variable paths | ✅ `%VAR%`, `{HOME}`, `{DATE:fmt}`, `{COMPUTER}`, `{DRIVE:Label}` (finds a USB drive by its label) |
-| Command-line support, VVConsole | ✅ `duosync run/compare/…` and `duosync console run/stop/enable/disable/pause/resume/shutdown` |
+| Command-line support, VVConsole | ✅ `duosync-cli run/compare/…` and `duosync-cli console run/stop/enable/disable/pause/resume/shutdown` |
 | Administrative password | ✅ |
 | Dark mode, High-DPI/4K, Unicode, long paths, runs without admin rights | ✅ |
 | Internet time check | ✅ Shows how far your clock is from pool.ntp.org |
@@ -84,7 +84,7 @@ The packages are self-contained, so the computers that run them don't need .NET 
 - **Background service**: when it's installed, the app connects to it and doesn't start a second scheduler. Restart the app after installing or removing the service.
 - **macOS permissions**: to sync protected folders (Desktop, Documents, external drives), grant DuoSync *Full Disk Access* in System Settings → Privacy & Security. The background agent needs this too.
 - **Web interface on the network**: it listens on localhost by default. On Windows, listening on all addresses needs a one-time `netsh http add urlacl url=http://+:8765/ user=Everyone` from an admin prompt.
-- **Exit codes** (`duosync run`): 0 ok, 1 warnings or unresolved conflicts, 2 failed or aborted, 3 cancelled.
+- **Exit codes** (`duosync-cli run`): 0 ok, 1 warnings or unresolved conflicts, 2 failed or aborted, 3 cancelled.
 
 ## License
 

@@ -19,7 +19,7 @@ dotnet publish src/DuoSync.Cli/DuoSync.Cli.csproj -c Release -r "$RID" --self-co
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$BIN/." "$APP/Contents/MacOS/"
-chmod +x "$APP/Contents/MacOS/DuoSync" "$APP/Contents/MacOS/duosync"
+chmod +x "$APP/Contents/MacOS/DuoSync" "$APP/Contents/MacOS/duosync-cli"
 
 # icon
 ICONSET="publish/DuoSync.iconset"
@@ -58,4 +58,4 @@ rm -rf "$BIN"
 
 echo
 echo "Done: $APP"
-echo "Drag it to /Applications. Command line tool: $APP/Contents/MacOS/duosync help"
+echo "Drag it to /Applications. Command line tool: $APP/Contents/MacOS/duosync-cli help"

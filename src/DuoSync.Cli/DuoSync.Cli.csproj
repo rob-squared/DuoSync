@@ -5,7 +5,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>duosync</AssemblyName>
+    <AssemblyName>duosync-cli</AssemblyName>
     <!-- distinct from the app's "DuoSync" assembly; NuGet compares names case-insensitively -->
     <PackageId>DuoSync.Cli</PackageId>
     <RootNamespace>DuoSync.Cli</RootNamespace>

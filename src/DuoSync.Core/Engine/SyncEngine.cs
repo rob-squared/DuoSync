@@ -35,7 +35,7 @@ public sealed class ProfileStatus
 /// <summary>
 /// Background scheduler (the "engine"): interval/daily/weekly schedules, real-time folder monitoring,
 /// run-at-startup/shutdown, run when a drive or share appears, run conditions, retries, chains, history.
-/// Embedded in the desktop app and also run headless by "duosync engine" (as a Windows scheduled task or macOS LaunchAgent).
+/// Embedded in the desktop app and also run headless by "duosync-cli engine" (as a Windows scheduled task or macOS LaunchAgent).
 /// </summary>
 public sealed class SyncEngine : IDisposable
 {
