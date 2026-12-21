@@ -14,11 +14,12 @@ BIN="publish/$RID-bin"
 APP="publish/DuoSync.app"
 rm -rf "$BIN" "$APP"
 
-dotnet publish src/DuoSync.App/DuoSync.App.csproj -c Release -r "$RID" --self-contained true -o "$BIN" -p:DebugType=None -p:UseAppHost=true
 dotnet publish src/DuoSync.Cli/DuoSync.Cli.csproj -c Release -r "$RID" --self-contained true -o "$BIN" -p:DebugType=None -p:UseAppHost=true
+dotnet publish src/DuoSync.App/DuoSync.App.csproj -c Release -r "$RID" --self-contained true -o "$BIN" -p:DebugType=None -p:UseAppHost=true
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R "$BIN/." "$APP/Contents/MacOS/"
+for f in DuoSync duosync-cli; do [ -f "$BIN/$f" ] || { echo "Build output is missing $f"; exit 1; }; done
 chmod +x "$APP/Contents/MacOS/DuoSync" "$APP/Contents/MacOS/duosync-cli"
 
 # icon

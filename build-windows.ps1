@@ -15,7 +15,17 @@ function Publish($project) {
     }
 }
 
-Publish "src\DuoSync.App\DuoSync.App.csproj"
+# command-line tool first, desktop app last (so nothing can overwrite the app's files)
 Publish "src\DuoSync.Cli\DuoSync.Cli.csproj"
+Publish "src\DuoSync.App\DuoSync.App.csproj"
 
-Write-Host "`nDone. Run $out\DuoSync.exe  (command line: $out\duosync-cli.exe help)" -ForegroundColor Green
+$missing = @("DuoSync.exe", "duosync-cli.exe") | Where-Object { -not (Test-Path (Join-Path $out $_)) }
+if ($missing) {
+    Write-Host "`nThe build reported success but these are missing from ${out}: $($missing -join ', ')" -ForegroundColor Red
+    Write-Host "Files that were produced:"
+    Get-ChildItem $out -Filter *.exe | ForEach-Object { "  " + $_.Name }
+    Get-ChildItem $out -Filter "DuoSync*.dll" | ForEach-Object { "  " + $_.Name }
+    exit 1
+}
+
+Write-Host "`nDone. App: $out\DuoSync.exe    Command line: $out\duosync-cli.exe help" -ForegroundColor Green
