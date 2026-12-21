@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>duosync</AssemblyName>
+    <!-- distinct from the app's "DuoSync" assembly; NuGet compares names case-insensitively -->
+    <PackageId>DuoSync.Cli</PackageId>
     <RootNamespace>DuoSync.Cli</RootNamespace>
     <InvariantGlobalization>false</InvariantGlobalization>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
